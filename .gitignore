@@ -1,0 +1,22 @@
+# Swift / Xcode / Build outputs
+.build/
+build/
+DerivedData/
+*.xcodeproj/
+*.xcworkspace/
+*.moved-aside
+*.xcuserdatad/
+*.xccheckout
+*.xcscmblueprint
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon?
+._*
+
+# Local temp / editor files
+*.swp
+*~
+.vscode/
