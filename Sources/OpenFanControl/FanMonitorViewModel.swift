@@ -87,11 +87,13 @@ final class FanMonitorViewModel: ObservableObject {
     func startTimer() {
         timer?.invalidate()
         let interval = max(1.0, settings.refreshIntervalSeconds)
-        timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
+        let t = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 self?.pollHardware()
             }
         }
+        t.tolerance = min(0.5, interval * 0.15)
+        timer = t
     }
 
     func pollHardware() {

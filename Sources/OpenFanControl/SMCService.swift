@@ -101,6 +101,11 @@ final class SMCService {
     private var hidCopyEvent: IOHIDServiceClientCopyEventFn?
     private var hidGetFloat: IOHIDEventGetFloatValueFn?
 
+    // Cached IOHID client & service references to avoid re-enumerating 77+ services every poll
+    private var cachedHIDClient: CFTypeRef?
+    private var cachedBatteryHIDService: CFTypeRef?
+    private var cachedNANDHIDService: CFTypeRef?
+
     init() {
         self.modelIdentifier = Self.readModelIdentifier()
         self.ssdDisplayName = Self.readSSDModelName()
@@ -239,10 +244,9 @@ final class SMCService {
             gpuClusterKeys = pickEvenly(allTg, maxCount: 4)
         }
 
-        // Check IOHID gas gauge battery
-        if readHIDTemperature(matchingName: "gas gauge battery") != nil {
-            hasBatteryGasGaugeHID = true
-        }
+        // Cache IOHID gas gauge battery & NAND services once at startup
+        cacheHIDServices()
+        hasBatteryGasGaugeHID = cachedBatteryHIDService != nil
     }
 
     private func pickEvenly(_ sortedKeys: [String], maxCount: Int) -> [String] {
@@ -314,8 +318,8 @@ final class SMCService {
             result.append(SensorInfo(id: "TB0T", name: "Battery", category: .battery, temperatureC: avg))
         }
 
-        // 3. Battery Gas Gauge (IOHID)
-        if hasBatteryGasGaugeHID, let v = readHIDTemperature(matchingName: "gas gauge battery"), isValidTemp(v) {
+        // 3. Battery Gas Gauge (cached IOHID service)
+        if hasBatteryGasGaugeHID, let v = readCachedHIDTemp(cachedBatteryHIDService), isValidTemp(v) {
             result.append(SensorInfo(id: "HID:gas gauge battery", name: "Battery Gas Gauge", category: .battery, temperatureC: v))
         } else if let v = readValidTemp("TB1T") {
             result.append(SensorInfo(id: "TB1T", name: "Battery Gas Gauge", category: .battery, temperatureC: v))
@@ -401,7 +405,7 @@ final class SMCService {
         }
 
         // 10. Disk Drive (SSD)
-        if let v = readValidTemp("TH0x") ?? readValidTemp("TH0a") ?? readValidTemp("TH0b") ?? readHIDTemperature(matchingName: "NAND CH0 temp") {
+        if let v = readValidTemp("TH0x") ?? readValidTemp("TH0a") ?? readValidTemp("TH0b") ?? readCachedHIDTemp(cachedNANDHIDService) {
             result.append(SensorInfo(
                 id: "TH0x",
                 name: ssdDisplayName,
@@ -448,29 +452,35 @@ final class SMCService {
         }
     }
 
-    private func readHIDTemperature(matchingName: String) -> Double? {
+    private func cacheHIDServices() {
         guard let create = hidCreate,
               let setMatch = hidSetMatching,
               let copyServices = hidCopyServices,
-              let copyProp = hidCopyProperty,
-              let copyEvent = hidCopyEvent,
-              let getFloat = hidGetFloat else { return nil }
+              let copyProp = hidCopyProperty else { return }
 
-        guard let client = create(kCFAllocatorDefault)?.takeRetainedValue() else { return nil }
+        guard let client = create(kCFAllocatorDefault)?.takeRetainedValue() else { return }
+        cachedHIDClient = client
         let matching: [String: Any] = ["PrimaryUsagePage": 0xFF00, "PrimaryUsage": 5]
         setMatch(client, matching as CFDictionary)
-        guard let services = copyServices(client)?.takeRetainedValue() as? [CFTypeRef] else { return nil }
+        guard let services = copyServices(client)?.takeRetainedValue() as? [CFTypeRef] else { return }
 
         for svc in services {
             guard let prod = copyProp(svc, "Product" as CFString)?.takeRetainedValue() as? String else { continue }
-            if prod.localizedCaseInsensitiveContains(matchingName) {
-                if let ev = copyEvent(svc, 15, 0, 0)?.takeRetainedValue() {
-                    let temp = getFloat(ev, 15 << 16)
-                    if isValidTemp(temp) { return temp }
-                }
+            if cachedBatteryHIDService == nil && prod.localizedCaseInsensitiveContains("gas gauge battery") {
+                cachedBatteryHIDService = svc
+            } else if cachedNANDHIDService == nil && prod.localizedCaseInsensitiveContains("NAND CH0 temp") {
+                cachedNANDHIDService = svc
             }
         }
-        return nil
+    }
+
+    private func readCachedHIDTemp(_ service: CFTypeRef?) -> Double? {
+        guard let svc = service,
+              let copyEvent = hidCopyEvent,
+              let getFloat = hidGetFloat,
+              let ev = copyEvent(svc, 15, 0, 0)?.takeRetainedValue() else { return nil }
+        let temp = getFloat(ev, 15 << 16)
+        return isValidTemp(temp) ? temp : nil
     }
 
     // MARK: - System Metadata

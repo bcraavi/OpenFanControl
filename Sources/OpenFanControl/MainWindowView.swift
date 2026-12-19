@@ -516,7 +516,7 @@ private struct FanRowView: View {
     let onSelectAuto: () -> Void
     let onSelectCustom: () -> Void
 
-    @State private var rotationAngle: Double = 0
+    @State private var isSpinning: Bool = false
 
     var body: some View {
         HStack(spacing: 0) {
@@ -529,13 +529,17 @@ private struct FanRowView: View {
                     Image(systemName: "fanblades.fill")
                         .font(.system(size: 20))
                         .foregroundColor(fan.currentRPM > 0 ? .white : Color.white.opacity(0.72))
-                        .rotationEffect(.degrees(rotationAngle))
+                        .rotationEffect(.degrees(isSpinning ? 360 : 0))
+                        .animation(
+                            fan.currentRPM > 50
+                            ? .linear(duration: max(0.35, min(2.0, 3600.0 / max(100.0, fan.currentRPM)))).repeatForever(autoreverses: false)
+                            : .default,
+                            value: isSpinning
+                        )
                 }
-                .onReceive(Timer.publish(every: 0.05, on: .main, in: .common).autoconnect()) { _ in
-                    if fan.currentRPM > 50 {
-                        let speed = max(2.0, min(35.0, fan.currentRPM / 180.0))
-                        rotationAngle = (rotationAngle + speed).truncatingRemainder(dividingBy: 360)
-                    }
+                .onAppear { isSpinning = fan.currentRPM > 50 }
+                .onChange(of: fan.currentRPM > 50) { _, spinning in
+                    isSpinning = spinning
                 }
 
                 Text(fan.name)
