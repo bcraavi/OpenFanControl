@@ -151,13 +151,21 @@ enum AutoCoolTargetMode: String, Codable, CaseIterable, Identifiable {
 
 struct AutoCoolRule: Codable, Equatable {
     var isEnabled: Bool = true
-    var triggerHighTempC: Double = 50.0   // Start fans when ANY monitored sensor exceeds this
-    var triggerLowTempC: Double = 40.0    // Stop / return to Auto when ALL monitored sensors drop <= this
+    var triggerHighTempC: Double = 58.0   // Start fans when ANY monitored sensor exceeds this
+    var triggerLowTempC: Double = 45.0    // Stop / return to Auto when ALL monitored sensors drop <= this
     var targetMode: AutoCoolTargetMode = .fullBlast
     var fixedSpeedPercent: Double = 75.0  // Used when targetMode == .fixedPercent
     var excludedSensorIDs: Set<String> = []
     var notifyOnStateChange: Bool = true
     var minHoldSeconds: Double = 10.0     // Prevent rapid flapping near threshold
+}
+
+// MARK: - Temperature History Sample (Sparkline)
+
+struct TempSample: Identifiable, Equatable {
+    let id = UUID()
+    let peakC: Double
+    let cpuAvgC: Double
 }
 
 // MARK: - Cooling Event Log

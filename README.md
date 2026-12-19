@@ -25,15 +25,17 @@ You can also browse all versions on the [Releases page](https://github.com/bcraa
   - Displays live fan speeds (`Min / Current / Max RPM`) with animated fan icons.
   - Reads AppleSMC & IOHID thermal sensors directly (Airport Proximity, Battery, Battery Gas Gauge, CPU Core Average, CPU Performance Cores, CPU Super Cores, GPU Clusters, Power Manager Die Average, Power Supply Proximity, Trackpad, Trackpad Actuator, and SSD).
   - Dynamically detects your Mac model identifier (`hw.model`) and SSD name.
-- **Smart Auto-Cool Hysteresis Rule (`> 50°C → ≤ 44°C`)**
-  - Automatically spins up fans whenever **any** monitored sensor exceeds your **Start above** threshold (default `50°C`).
-  - Keeps cooling until **all** monitored sensors drop at or below your **Stop at/below** threshold (default `40°C` / customizable).
+- **Smart Auto-Cool Hysteresis Rule (`> 58°C → ≤ 45°C`)**
+  - Automatically spins up fans whenever **any** monitored sensor exceeds your **Start above** threshold (default `58°C`).
+  - Keeps cooling until **all** monitored sensors drop at or below your **Stop at/below** threshold (default `45°C`, customizable).
   - Supports **Full blast**, **Smart ramp**, and **Fixed speed (%)** cooling modes.
+  - Shows a clear **manual preset override banner** whenever a preset like `Full blast` overrides Automatic control.
+  - Includes a lightweight **real-time temperature history sparkline** (Peak & CPU average vs. Start/Stop threshold lines).
   - Minimum hold duration to prevent rapid cycling, per-sensor exclusion checkboxes, and a built-in cooling event log.
   - Native macOS notifications with custom icon and status emojis (`❄️ Auto-Cool Active`, `✅ Auto-Cool Complete`).
-- **Custom Presets (Free, Unlimited)**
-  - Create, save, rename, duplicate, delete, export, and import JSON fan presets.
-  - Includes built-in **Automatic** and **Full blast** presets plus sample **Quiet** and **Heavy Load** curves.
+- **Editable Custom Presets (Up to 10 Total)**
+  - Create, edit, save, rename, duplicate, delete, export, and import up to **10 total presets** (via the `•••` menu or **Preferences → Presets**).
+  - Includes built-in **Automatic** and **Full blast** presets plus editable **Quiet** and **Heavy Load** starter presets (leaving 6 slots for your own).
 - **Per-Fan Custom Control**
   - Set each fan to **Auto**, a **Constant RPM**, or a **Sensor-based linear curve**.
 - **Native Menu Bar App**

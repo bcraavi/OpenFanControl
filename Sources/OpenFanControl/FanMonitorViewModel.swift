@@ -16,7 +16,10 @@ final class FanMonitorViewModel: ObservableObject {
     @Published var peakSensor: SensorInfo?
     @Published var cpuAverageC: Double = 0
     @Published var gpuAverageC: Double = 0
+    @Published var tempHistory: [TempSample] = []
     @Published var lastUpdated: Date = Date()
+
+    static let maxPresetCount = 10
 
     // Presets & control modes
     @Published var presets: [FanPreset] = []
@@ -54,7 +57,7 @@ final class FanMonitorViewModel: ObservableObject {
     private let logKey = "OpenFanControl.CoolingLog.v1"
 
     var appTitle: String {
-        "Open Fan Control 1.0 (\(smc.modelIdentifier))"
+        "Open Fan Control 1.1 (\(smc.modelIdentifier))"
     }
 
     var activePreset: FanPreset? {
@@ -109,6 +112,13 @@ final class FanMonitorViewModel: ObservableObject {
 
         let monitored = newSensors.filter { !settings.autoCoolRule.excludedSensorIDs.contains($0.id) }
         self.peakSensor = monitored.max(by: { $0.temperatureC < $1.temperatureC })
+
+        if let peak = self.peakSensor {
+            tempHistory.append(TempSample(peakC: peak.temperatureC, cpuAvgC: self.cpuAverageC))
+            if tempHistory.count > 60 {
+                tempHistory.removeFirst(tempHistory.count - 60)
+            }
+        }
 
         evaluateAutoCoolHysteresis(monitoredSensors: monitored)
         applyCurrentFanTargets()
@@ -299,7 +309,18 @@ final class FanMonitorViewModel: ObservableObject {
         applyCurrentFanTargets()
     }
 
+    var canCreateMorePresets: Bool {
+        presets.count < Self.maxPresetCount
+    }
+
+    var isManualPresetOverrideActive: Bool {
+        guard let active = activePreset else { return false }
+        if active.id == FanPreset.automatic.id { return false }
+        return fanModes.values.contains { !$0.isAuto }
+    }
+
     func createPreset(named rawName: String) {
+        guard canCreateMorePresets else { return }
         let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { return }
         let newPreset = FanPreset(id: UUID(), name: name, isBuiltIn: false, fanModes: fanModes)
@@ -326,7 +347,7 @@ final class FanMonitorViewModel: ObservableObject {
     }
 
     func duplicateActivePreset() {
-        guard let current = activePreset else { return }
+        guard canCreateMorePresets, let current = activePreset else { return }
         let copy = FanPreset(id: UUID(), name: "\(current.name) Copy", isBuiltIn: false, fanModes: fanModes)
         presets.append(copy)
         activePresetID = copy.id
@@ -334,10 +355,28 @@ final class FanMonitorViewModel: ObservableObject {
         saveState()
     }
 
-    func deleteActivePreset() {
-        guard let idx = presets.firstIndex(where: { $0.id == activePresetID }), !presets[idx].isBuiltIn else { return }
+    func deletePreset(_ id: UUID) {
+        guard let idx = presets.firstIndex(where: { $0.id == id }), !presets[idx].isBuiltIn else { return }
+        let wasActive = (activePresetID == id)
         presets.remove(at: idx)
-        selectPreset(FanPreset.automatic.id)
+        if wasActive {
+            selectPreset(FanPreset.automatic.id)
+        } else {
+            saveState()
+        }
+    }
+
+    func renamePreset(_ id: UUID, to rawName: String) {
+        let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty,
+              let idx = presets.firstIndex(where: { $0.id == id }),
+              !presets[idx].isBuiltIn else { return }
+        presets[idx].name = name
+        saveState()
+    }
+
+    func deleteActivePreset() {
+        deletePreset(activePresetID)
     }
 
     func exportPresetsJSON() -> Data? {
@@ -348,6 +387,7 @@ final class FanMonitorViewModel: ObservableObject {
     func importPresetsJSON(_ data: Data) {
         guard let imported = try? JSONDecoder().decode([FanPreset].self, from: data) else { return }
         for var p in imported {
+            guard canCreateMorePresets else { break }
             p.id = UUID()
             p.isBuiltIn = false
             presets.append(p)

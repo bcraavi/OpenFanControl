@@ -159,6 +159,9 @@ struct PreferencesSheet: View {
                 autoCoolTab
                     .tabItem { Label("Auto-Cool", systemImage: "thermometer.high") }
 
+                presetsTab
+                    .tabItem { Label("Presets", systemImage: "slider.horizontal.3") }
+
                 sensorsExclusionTab
                     .tabItem { Label("Sensors", systemImage: "sensor.tag.radiowaves.forward") }
 
@@ -278,6 +281,77 @@ struct PreferencesSheet: View {
         .formStyle(.grouped)
     }
 
+    private var presetsTab: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("Saved Presets (\(vm.presets.count) / \(FanMonitorViewModel.maxPresetCount))")
+                    .font(.subheadline.weight(.medium))
+                Spacer()
+                Button {
+                    vm.showNewPresetSheet = true
+                } label: {
+                    Label("New Preset", systemImage: "plus")
+                }
+                .controlSize(.small)
+                .disabled(!vm.canCreateMorePresets)
+            }
+
+            if !vm.canCreateMorePresets {
+                Text("Maximum of \(FanMonitorViewModel.maxPresetCount) presets reached. Delete a custom preset to add another.")
+                    .font(.caption)
+                    .foregroundColor(.orange)
+            }
+
+            List(vm.presets) { preset in
+                HStack(spacing: 10) {
+                    Image(systemName: preset.id == vm.activePresetID ? "checkmark.circle.fill" : "circle")
+                        .foregroundColor(preset.id == vm.activePresetID ? .accentColor : .secondary.opacity(0.5))
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(preset.name)
+                            .font(.system(size: 12.5, weight: preset.id == vm.activePresetID ? .semibold : .regular))
+                        Text(preset.isBuiltIn ? "Built-in" : presetSummary(preset))
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                    }
+                    Spacer()
+                    if preset.id != vm.activePresetID {
+                        Button("Use") {
+                            vm.selectPreset(preset.id)
+                        }
+                        .controlSize(.mini)
+                    }
+                    if !preset.isBuiltIn {
+                        Button("Rename") {
+                            vm.selectPreset(preset.id)
+                            vm.showRenamePresetSheet = true
+                        }
+                        .controlSize(.mini)
+
+                        Button(role: .destructive) {
+                            vm.deletePreset(preset.id)
+                        } label: {
+                            Image(systemName: "trash")
+                        }
+                        .controlSize(.mini)
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+            .listStyle(.inset(alternatesRowBackgrounds: true))
+
+            Text("Tip: Adjust any fan's Auto / Custom... curve in the main window, then click \"New Preset\" or \"Save Changes\" in the ••• menu to customize it.")
+                .font(.caption2)
+                .foregroundColor(.secondary)
+        }
+    }
+
+    private func presetSummary(_ preset: FanPreset) -> String {
+        if preset.fanModes.isEmpty { return "Automatic" }
+        return preset.fanModes.sorted(by: { $0.key < $1.key })
+            .map { "Fan \($0.key + 1): \($0.value.shortLabel)" }
+            .joined(separator: "  •  ")
+    }
+
     private var sensorsExclusionTab: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Uncheck any sensor you want excluded from triggering the Smart Auto-Cool Rule:")
@@ -376,16 +450,16 @@ struct HelpSheet: View {
             Divider()
 
             VStack(alignment: .leading, spacing: 8) {
-                Label("Smart Hysteresis Auto-Cool (50°C → 40°C)", systemImage: "thermometer.high")
+                Label("Smart Hysteresis Auto-Cool (58°C → 45°C)", systemImage: "thermometer.high")
                     .font(.subheadline.bold())
-                Text("Whenever ANY monitored sensor exceeds the Start threshold (default 50°C), fans ramp up automatically until ALL monitored sensors fall at or below the Stop threshold (default 40°C), then return to automatic control (0 RPM when cool on Apple Silicon).")
+                Text("Whenever ANY monitored sensor exceeds the Start threshold (default 58°C), fans ramp up automatically until ALL monitored sensors fall at or below the Stop threshold (default 45°C), then return to automatic control (0 RPM when cool on Apple Silicon).")
                     .font(.caption)
                     .foregroundColor(.secondary)
 
-                Label("Custom Pro Presets", systemImage: "slider.horizontal.3")
+                Label("Custom Presets (Up to 10 Total)", systemImage: "slider.horizontal.3")
                     .font(.subheadline.bold())
                     .padding(.top, 4)
-                Text("Create, save, rename, duplicate, export, and import unlimited presets using the Active preset dropdown and ••• button.")
+                Text("Create, edit, rename, duplicate, export, and import up to 10 total presets using the Active preset dropdown, the ••• menu, or Preferences → Presets.")
                     .font(.caption)
                     .foregroundColor(.secondary)
 

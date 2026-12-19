@@ -77,13 +77,17 @@ struct MainWindowView: View {
 
             // Preset actions menu (•••)
             Menu {
-                Button("Save New Preset...") { vm.showNewPresetSheet = true }
+                Button(vm.canCreateMorePresets ? "Save New Preset... (\(vm.presets.count)/\(FanMonitorViewModel.maxPresetCount))" : "Preset Limit Reached (\(FanMonitorViewModel.maxPresetCount)/\(FanMonitorViewModel.maxPresetCount))") {
+                    vm.showNewPresetSheet = true
+                }
+                .disabled(!vm.canCreateMorePresets)
                 if let active = vm.activePreset, !active.isBuiltIn {
                     Button("Save Changes") { vm.saveChangesToActivePreset() }
                         .disabled(!vm.hasUnsavedChanges)
                     Button("Rename...") { vm.showRenamePresetSheet = true }
                 }
                 Button("Duplicate") { vm.duplicateActivePreset() }
+                    .disabled(!vm.canCreateMorePresets)
                 if let active = vm.activePreset, !active.isBuiltIn {
                     Divider()
                     Button("Delete Preset", role: .destructive) { vm.deleteActivePreset() }
@@ -91,6 +95,7 @@ struct MainWindowView: View {
                 Divider()
                 Button("Export Custom Presets...") { exportPresets() }
                 Button("Import Presets...") { importPresets() }
+                    .disabled(!vm.canCreateMorePresets)
             } label: {
                 Image(systemName: "ellipsis.circle")
                     .font(.system(size: 14))
@@ -175,9 +180,42 @@ struct MainWindowView: View {
                     )
                 }
 
-                // Smart Auto-Cool Rule Card (user's >50°C -> 40°C hysteresis feature)
+                // Subtle warning banner when a manual preset (e.g. Full blast) overrides Automatic
+                if vm.isManualPresetOverrideActive, let active = vm.activePreset {
+                    HStack(spacing: 7) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(.system(size: 11.5))
+                            .foregroundColor(.orange)
+                        Text("Preset \"\(active.name)\" is overriding Automatic fan control.")
+                            .font(.system(size: 11.5))
+                            .foregroundColor(.primary)
+                        Spacer()
+                        Button("Switch to Automatic") {
+                            vm.selectPreset(FanPreset.automatic.id)
+                        }
+                        .controlSize(.small)
+                    }
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 7)
+                    .background(Color.orange.opacity(0.12))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 8)
+                            .stroke(Color.orange.opacity(0.32), lineWidth: 0.75)
+                    )
+                    .cornerRadius(8)
+                    .padding(.horizontal, 14)
+                    .padding(.top, 10)
+                }
+
+                // Smart Auto-Cool Rule Card (58°C -> 45°C hysteresis feature)
                 autoCoolCard
-                    .padding(14)
+                    .padding(.horizontal, 14)
+                    .padding(.top, 12)
+
+                // Lightweight live temperature history sparkline
+                temperatureSparklineCard
+                    .padding(.horizontal, 14)
+                    .padding(.top, 10)
 
                 Spacer()
 
@@ -370,6 +408,112 @@ struct MainWindowView: View {
         .overlay(
             RoundedRectangle(cornerRadius: 10)
                 .stroke(isCooling ? Color.blue.opacity(0.35) : Color.secondary.opacity(0.18), lineWidth: 1)
+        )
+    }
+
+    // MARK: - Live Temperature Sparkline Card
+
+    private var temperatureSparklineCard: some View {
+        let samples = vm.tempHistory
+        let rule = vm.settings.autoCoolRule
+        let unit = vm.settings.temperatureUnit
+        let minPlot = min(30.0, rule.triggerLowTempC - 10.0)
+        let maxPlot = max(75.0, rule.triggerHighTempC + 12.0, (samples.map(\.peakC).max() ?? 0) + 4.0)
+        let span = max(10.0, maxPlot - minPlot)
+
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Image(systemName: "chart.xyaxis.line")
+                    .font(.system(size: 11.5))
+                    .foregroundColor(.secondary)
+                Text("Temperature History")
+                    .font(.system(size: 11.5, weight: .semibold))
+                Spacer()
+                HStack(spacing: 10) {
+                    Label("Peak", systemImage: "circle.fill")
+                        .font(.system(size: 10))
+                        .foregroundColor(.orange)
+                    Label("CPU Avg", systemImage: "circle.fill")
+                        .font(.system(size: 10))
+                        .foregroundColor(.blue)
+                }
+            }
+
+            GeometryReader { geo in
+                let w = geo.size.width
+                let h = geo.size.height
+
+                ZStack {
+                    // Subtle baseline grid + Start/Stop threshold lines
+                    let highY = h * (1.0 - CGFloat((rule.triggerHighTempC - minPlot) / span))
+                    let lowY = h * (1.0 - CGFloat((rule.triggerLowTempC - minPlot) / span))
+
+                    Path { p in
+                        p.move(to: CGPoint(x: 0, y: highY))
+                        p.addLine(to: CGPoint(x: w, y: highY))
+                    }
+                    .stroke(Color.red.opacity(0.35), style: StrokeStyle(lineWidth: 0.8, dash: [4, 3]))
+
+                    Path { p in
+                        p.move(to: CGPoint(x: 0, y: lowY))
+                        p.addLine(to: CGPoint(x: w, y: lowY))
+                    }
+                    .stroke(Color.blue.opacity(0.30), style: StrokeStyle(lineWidth: 0.8, dash: [4, 3]))
+
+                    // Peak temperature curve
+                    if samples.count >= 2 {
+                        Path { p in
+                            for (i, s) in samples.enumerated() {
+                                let x = w * CGFloat(i) / CGFloat(max(1, samples.count - 1))
+                                let y = h * (1.0 - CGFloat((s.peakC - minPlot) / span))
+                                if i == 0 { p.move(to: CGPoint(x: x, y: y)) }
+                                else { p.addLine(to: CGPoint(x: x, y: y)) }
+                            }
+                        }
+                        .stroke(Color.orange, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
+
+                        // CPU average curve
+                        Path { p in
+                            for (i, s) in samples.enumerated() {
+                                let x = w * CGFloat(i) / CGFloat(max(1, samples.count - 1))
+                                let y = h * (1.0 - CGFloat((s.cpuAvgC - minPlot) / span))
+                                if i == 0 { p.move(to: CGPoint(x: x, y: y)) }
+                                else { p.addLine(to: CGPoint(x: x, y: y)) }
+                            }
+                        }
+                        .stroke(Color.blue.opacity(0.85), style: StrokeStyle(lineWidth: 1.4, lineCap: .round, lineJoin: .round))
+                    } else {
+                        Text("Collecting samples...")
+                            .font(.system(size: 10.5))
+                            .foregroundColor(.secondary)
+                    }
+                }
+            }
+            .frame(height: 64)
+
+            HStack {
+                Text("Start \(unit.formatWithUnit(rule.triggerHighTempC))")
+                    .font(.system(size: 9.5).monospacedDigit())
+                    .foregroundColor(.red.opacity(0.8))
+                Text("•")
+                    .foregroundColor(.secondary.opacity(0.5))
+                Text("Stop \(unit.formatWithUnit(rule.triggerLowTempC))")
+                    .font(.system(size: 9.5).monospacedDigit())
+                    .foregroundColor(.blue.opacity(0.8))
+                Spacer()
+                Text("Last ~\(max(2, samples.count * Int(vm.settings.refreshIntervalSeconds)))s")
+                    .font(.system(size: 9.5).monospacedDigit())
+                    .foregroundColor(.secondary)
+            }
+        }
+        .padding(11)
+        .background(
+            RoundedRectangle(cornerRadius: 10)
+                .fill(Color(nsColor: .controlBackgroundColor).opacity(0.65))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 10)
+                .stroke(Color.secondary.opacity(0.16), lineWidth: 1)
         )
     }
 
