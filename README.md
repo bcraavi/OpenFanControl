@@ -4,6 +4,21 @@ A free, open-source native macOS SwiftUI application for real-time **AppleSMC** 
 
 ---
 
+## Download
+
+**[Download OpenFanControl.dmg (Latest Release)](https://github.com/bcraavi/OpenFanControl/releases/latest/download/OpenFanControl.dmg)**
+
+*macOS 14.0+ · Apple Silicon · ~1 MB · Free & MIT Licensed*
+
+1. Click the download link above to grab **`OpenFanControl.dmg`**.
+2. Open the DMG and drag **OpenFanControl** into your **Applications** folder.
+3. Since this build is ad-hoc signed (not Apple notarized), on first launch **right-click → Open** (or run `xattr -cr /Applications/OpenFanControl.app` in Terminal).
+4. *(Optional)* Click **Enable Fan Control** once inside the app to authorize live fan speed adjustments.
+
+You can also browse all versions on the [Releases page](https://github.com/bcraavi/OpenFanControl/releases).
+
+---
+
 ## Features
 
 - **Real-time Fan & Sensor Monitoring (No Root Required)**
