@@ -57,7 +57,7 @@ final class FanMonitorViewModel: ObservableObject {
     private let logKey = "OpenFanControl.CoolingLog.v1"
 
     var appTitle: String {
-        "Open Fan Control 1.2 (\(smc.modelIdentifier))"
+        "Open Fan Control 1.2.1 (\(smc.modelIdentifier))"
     }
 
     var activePreset: FanPreset? {

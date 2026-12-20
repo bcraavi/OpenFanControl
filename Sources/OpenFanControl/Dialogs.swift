@@ -181,6 +181,7 @@ struct PreferencesSheet: View {
                     vm.saveState()
                     vm.startTimer()
                     dismiss()
+                    NSApp.keyWindow?.close()
                 }
                 .keyboardShortcut(.defaultAction)
             }

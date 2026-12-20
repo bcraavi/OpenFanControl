@@ -8,21 +8,21 @@ struct OpenFanControlApp: App {
 
     var body: some Scene {
         Settings {
-            EmptyView()
+            PreferencesSheet(vm: appDelegate.viewModel)
         }
     }
 }
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private var viewModel: FanMonitorViewModel!
+    lazy var viewModel = FanMonitorViewModel()
     private var mainWindow: NSWindow?
     private var statusItem: NSStatusItem?
     private var popover: NSPopover?
     private var cancellables = Set<AnyCancellable>()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        viewModel = FanMonitorViewModel()
+        _ = viewModel
         setupMainWindow()
         setupMenuBarItem()
         observeMenuBarLabel()
@@ -30,7 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        viewModel?.restoreAllAutoForQuit()
+        viewModel.restoreAllAutoForQuit()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
@@ -98,7 +98,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     self?.showMainWindow()
                 },
                 onQuit: { [weak self] in
-                    self?.viewModel?.restoreAllAutoForQuit()
+                    self?.viewModel.restoreAllAutoForQuit()
                     NSApp.terminate(nil)
                 }
             )
