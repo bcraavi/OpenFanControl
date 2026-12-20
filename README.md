@@ -2,6 +2,8 @@
 
 A free, open-source native macOS SwiftUI application for real-time **AppleSMC** fan & temperature monitoring and automatic hysteresis-based fan control on Apple Silicon (and Intel) Macs.
 
+![Open Fan Control Screenshot](assets/screenshot.jpg)
+
 ---
 
 ## Download
