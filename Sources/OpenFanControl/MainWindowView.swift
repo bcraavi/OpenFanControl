@@ -651,6 +651,70 @@ struct MainWindowView: View {
 
 // MARK: - Fan Row
 
+private struct SpinningFanIcon: NSViewRepresentable {
+    let rpm: Double
+
+    func makeNSView(context: Context) -> NSView {
+        let container = NSView(frame: NSRect(x: 0, y: 0, width: 34, height: 34))
+        container.wantsLayer = true
+        container.layer?.backgroundColor = NSColor.black.withAlphaComponent(0.82).cgColor
+        container.layer?.cornerRadius = 6
+        container.layer?.masksToBounds = true
+
+        let imageView = NSImageView(frame: NSRect(x: 5, y: 5, width: 24, height: 24))
+        imageView.imageScaling = .scaleProportionallyUpOrDown
+        imageView.wantsLayer = true
+        imageView.layer?.anchorPoint = CGPoint(x: 0.5, y: 0.5)
+        imageView.layer?.position = CGPoint(x: 17, y: 17)
+        if let sym = NSImage(systemSymbolName: "fanblades.fill", accessibilityDescription: "Fan") {
+            let cfg = NSImage.SymbolConfiguration(pointSize: 20, weight: .regular)
+                .applying(.init(paletteColors: [.white]))
+            imageView.image = sym.withSymbolConfiguration(cfg)
+        }
+        container.addSubview(imageView)
+        context.coordinator.imageView = imageView
+        return container
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        guard let imageView = context.coordinator.imageView,
+              let layer = imageView.layer else { return }
+
+        // Ensure anchorPoint and position stay locked to center
+        layer.anchorPoint = CGPoint(x: 0.5, y: 0.5)
+        layer.position = CGPoint(x: 17, y: 17)
+        layer.opacity = rpm > 0 ? 1.0 : 0.72
+
+        let shouldSpin = rpm > 50
+        let animKey = "openfancontrol.spin"
+        let isAnimating = layer.animation(forKey: animKey) != nil
+
+        if shouldSpin {
+            let targetDuration = max(0.35, min(2.2, 3600.0 / max(100.0, rpm)))
+            if !isAnimating || abs(context.coordinator.currentDuration - targetDuration) > 0.25 {
+                context.coordinator.currentDuration = targetDuration
+                let anim = CABasicAnimation(keyPath: "transform.rotation.z")
+                anim.fromValue = 0
+                anim.toValue = -Double.pi * 2.0
+                anim.duration = targetDuration
+                anim.repeatCount = .infinity
+                anim.isRemovedOnCompletion = false
+                layer.add(anim, forKey: animKey)
+            }
+        } else if isAnimating {
+            layer.removeAnimation(forKey: animKey)
+            context.coordinator.currentDuration = 0
+        }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    final class Coordinator {
+        var imageView: NSImageView?
+        var currentDuration: Double = 0
+    }
+}
+
 private struct FanRowView: View {
     let fan: FanInfo
     let mode: FanControlMode
@@ -660,31 +724,12 @@ private struct FanRowView: View {
     let onSelectAuto: () -> Void
     let onSelectCustom: () -> Void
 
-    @State private var isSpinning: Bool = false
-
     var body: some View {
         HStack(spacing: 0) {
-            // Fan icon + name
+            // Fan icon + name (Core Animation centered spinner — never slides or clips)
             HStack(spacing: 12) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 6)
-                        .fill(Color.black.opacity(0.82))
-                        .frame(width: 34, height: 34)
-                    Image(systemName: "fanblades.fill")
-                        .font(.system(size: 20))
-                        .foregroundColor(fan.currentRPM > 0 ? .white : Color.white.opacity(0.72))
-                        .rotationEffect(.degrees(isSpinning ? 360 : 0))
-                        .animation(
-                            fan.currentRPM > 50
-                            ? .linear(duration: max(0.35, min(2.0, 3600.0 / max(100.0, fan.currentRPM)))).repeatForever(autoreverses: false)
-                            : .default,
-                            value: isSpinning
-                        )
-                }
-                .onAppear { isSpinning = fan.currentRPM > 50 }
-                .onChange(of: fan.currentRPM > 50) { spinning in
-                    isSpinning = spinning
-                }
+                SpinningFanIcon(rpm: fan.currentRPM)
+                    .frame(width: 34, height: 34)
 
                 Text(fan.name)
                     .font(.system(size: 13))
