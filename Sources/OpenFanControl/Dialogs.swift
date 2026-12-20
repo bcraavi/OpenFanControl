@@ -491,9 +491,9 @@ struct HelpSheet: View {
             Divider()
 
             VStack(alignment: .leading, spacing: 8) {
-                Label("Smart Hysteresis Auto-Cool (58°C → 45°C)", systemImage: "thermometer.high")
+                Label("Smart Hysteresis Auto-Cool (65°C → 48°C)", systemImage: "thermometer.high")
                     .font(.subheadline.bold())
-                Text("Whenever ANY monitored sensor exceeds the Start threshold (default 58°C), fans ramp up automatically until ALL monitored sensors fall at or below the Stop threshold (default 45°C), then return to automatic control (0 RPM when cool on Apple Silicon).")
+                Text("Whenever ANY monitored sensor exceeds the Start threshold (default 65°C), fans ramp up smoothly (default Smart ramp) until ALL monitored sensors fall at or below the Stop threshold (default 48°C), then return to automatic control (0 RPM when cool on Apple Silicon).")
                     .font(.caption)
                     .foregroundColor(.secondary)
 

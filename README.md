@@ -27,10 +27,10 @@ You can also browse all versions on the [Releases page](https://github.com/bcraa
   - Displays live fan speeds (`Min / Current / Max RPM`) with animated fan icons.
   - Reads AppleSMC & IOHID thermal sensors directly (Airport Proximity, Battery, Battery Gas Gauge, CPU Core Average, CPU Performance Cores, CPU Super Cores, GPU Clusters, Power Manager Die Average, Power Supply Proximity, Trackpad, Trackpad Actuator, and SSD).
   - Dynamically detects your Mac model identifier (`hw.model`) and SSD name.
-- **Smart Auto-Cool Hysteresis Rule (`> 58°C → ≤ 45°C`)**
-  - Automatically spins up fans whenever **any** monitored sensor exceeds your **Start above** threshold (default `58°C`).
-  - Keeps cooling until **all** monitored sensors drop at or below your **Stop at/below** threshold (default `45°C`, customizable).
-  - Supports **Full blast**, **Smart ramp**, and **Fixed speed (%)** cooling modes.
+- **Smart Auto-Cool Hysteresis Rule (`> 65°C → ≤ 48°C`)**
+  - Automatically spins up fans whenever **any** monitored sensor exceeds your **Start above** threshold (default `65°C`—clears normal Apple Silicon idle bursts).
+  - Keeps cooling until **all** monitored sensors drop at or below your **Stop at/below** threshold (default `48°C`, giving a 17°C hysteresis gap).
+  - Defaults to quiet **Smart ramp** with a `20s` minimum hold time (also supports **Full blast** and **Fixed speed (%)**).
   - Shows a clear **manual preset override banner** whenever a preset like `Full blast` overrides Automatic control.
   - Includes a lightweight **real-time temperature history sparkline** (Peak & CPU average vs. Start/Stop threshold lines).
   - Minimum hold duration to prevent rapid cycling, per-sensor exclusion checkboxes, and a built-in cooling event log.
