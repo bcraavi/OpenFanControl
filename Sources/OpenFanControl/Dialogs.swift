@@ -229,6 +229,24 @@ struct PreferencesSheet: View {
                         .foregroundColor(.red)
                 }
             }
+
+            Section("Updates") {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Open Fan Control \(UpdateService.shared.currentVersion)")
+                            .font(.subheadline.weight(.medium))
+                        Text("Checks GitHub Releases directly for the latest DMG.")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+                    Spacer()
+                    Button("Update to Latest Version...") {
+                        UpdateService.shared.checkForUpdates {
+                            vm.restoreAllAutoForQuit()
+                        }
+                    }
+                }
+            }
         }
         .compatibleGroupedForm()
     }

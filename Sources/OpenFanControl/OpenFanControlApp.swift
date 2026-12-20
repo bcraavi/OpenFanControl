@@ -10,6 +10,15 @@ struct OpenFanControlApp: App {
         Settings {
             PreferencesSheet(vm: appDelegate.viewModel)
         }
+        .commands {
+            CommandGroup(after: .appInfo) {
+                Button("Update to Latest Version...") {
+                    UpdateService.shared.checkForUpdates {
+                        appDelegate.viewModel.restoreAllAutoForQuit()
+                    }
+                }
+            }
+        }
     }
 }
 
