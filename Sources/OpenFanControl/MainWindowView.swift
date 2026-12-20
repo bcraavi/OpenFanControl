@@ -682,7 +682,7 @@ private struct FanRowView: View {
                         )
                 }
                 .onAppear { isSpinning = fan.currentRPM > 50 }
-                .onChange(of: fan.currentRPM > 50) { _, spinning in
+                .onChange(of: fan.currentRPM > 50) { spinning in
                     isSpinning = spinning
                 }
 

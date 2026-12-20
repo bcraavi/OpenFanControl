@@ -57,7 +57,7 @@ final class FanMonitorViewModel: ObservableObject {
     private let logKey = "OpenFanControl.CoolingLog.v1"
 
     var appTitle: String {
-        "Open Fan Control 1.1 (\(smc.modelIdentifier))"
+        "Open Fan Control 1.2 (\(smc.modelIdentifier))"
     }
 
     var activePreset: FanPreset? {
@@ -417,14 +417,16 @@ final class FanMonitorViewModel: ObservableObject {
 
     func updateStartAtLogin(_ enabled: Bool) {
         settings.startAtLogin = enabled
-        do {
-            if enabled {
-                try SMAppService.mainApp.register()
-            } else {
-                try SMAppService.mainApp.unregister()
+        if #available(macOS 13.0, *) {
+            do {
+                if enabled {
+                    try SMAppService.mainApp.register()
+                } else {
+                    try SMAppService.mainApp.unregister()
+                }
+            } catch {
+                // Silently ignore if unsigned/ad-hoc bundle blocks login item registration
             }
-        } catch {
-            // Silently ignore if unsigned/ad-hoc bundle blocks login item registration
         }
         saveState()
     }

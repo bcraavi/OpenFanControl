@@ -229,7 +229,7 @@ struct PreferencesSheet: View {
                 }
             }
         }
-        .formStyle(.grouped)
+        .compatibleGroupedForm()
     }
 
     private var autoCoolTab: some View {
@@ -278,7 +278,7 @@ struct PreferencesSheet: View {
 
             Toggle("Send macOS notification when cooling starts/stops", isOn: $vm.settings.autoCoolRule.notifyOnStateChange)
         }
-        .formStyle(.grouped)
+        .compatibleGroupedForm()
     }
 
     private var presetsTab: some View {
@@ -392,7 +392,7 @@ struct PreferencesSheet: View {
                 .font(.system(.body, design: .monospaced))
                 .foregroundColor(.secondary)
         }
-        .formStyle(.grouped)
+        .compatibleGroupedForm()
     }
 
     private var activityLogTab: some View {
@@ -406,7 +406,18 @@ struct PreferencesSheet: View {
             }
 
             if vm.coolingLog.isEmpty {
-                ContentUnavailableView("No cooling events yet", systemImage: "fanblades", description: Text("Events appear here whenever Smart Auto-Cool activates or completes."))
+                VStack(spacing: 8) {
+                    Image(systemName: "fanblades")
+                        .font(.system(size: 32))
+                        .foregroundColor(.secondary.opacity(0.6))
+                    Text("No cooling events yet")
+                        .font(.headline)
+                    Text("Events appear here whenever Smart Auto-Cool activates or completes.")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 List(vm.coolingLog) { event in
                     HStack(spacing: 8) {
@@ -427,6 +438,17 @@ struct PreferencesSheet: View {
 }
 
 // MARK: - Help Sheet
+
+private extension View {
+    @ViewBuilder
+    func compatibleGroupedForm() -> some View {
+        if #available(macOS 13.0, *) {
+            self.formStyle(.grouped)
+        } else {
+            self.padding(12)
+        }
+    }
+}
 
 struct HelpSheet: View {
     @ObservedObject var vm: FanMonitorViewModel

@@ -10,7 +10,7 @@ A free, open-source native macOS SwiftUI application for real-time **AppleSMC** 
 
 **[Download OpenFanControl.dmg (Latest Release)](https://github.com/bcraavi/OpenFanControl/releases/latest/download/OpenFanControl.dmg)**
 
-*macOS 14.0+ · Apple Silicon · ~1 MB · Free & MIT Licensed*
+*macOS 12.0+ (Monterey or later) · Apple Silicon · ~1 MB · Free & MIT Licensed*
 
 1. Click the download link above to grab **`OpenFanControl.dmg`**.
 2. Open the DMG and drag **OpenFanControl** into your **Applications** folder.
@@ -50,7 +50,7 @@ You can also browse all versions on the [Releases page](https://github.com/bcraa
 
 ## Requirements
 
-- macOS 14.0 (Sonoma) or later
+- macOS 12.0 (Monterey) or later
 - Apple Silicon (tested on `Mac17,8` running macOS 27.3) or Intel Mac
 - Xcode / Swift Command Line Tools (`swift`, `swiftc`, `iconutil`, `codesign`)
 
